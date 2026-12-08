@@ -195,11 +195,12 @@ class Direction(Enum) :
         return random.choice([Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT])
 
 class Robot :
-    def __init__(self) :
+    def __init__(self, id:int) :
         self.malicious = False
         self.network = None
         self.grid = None
         self.position = None
+        self.id = id
         self.planned_movement = Direction.STAY
     def __str__(self) :
         if self.malicious :
