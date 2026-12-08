@@ -143,12 +143,12 @@ class Position :
         self.x = x
         self.y = y
     def __str__(self) :
-        return "<"+self.x+","+self.y+">"
+        return f"<{self.x},{self.y}>"
     def __eq__(self, other) :
         if issubclass(type(other), Position) :
             return self.x == other.x and self.y == other.y
         else :
-            return false
+            return False
     def up(self) :
         return Position(self.x, self.y-1)
     def down(self) :
