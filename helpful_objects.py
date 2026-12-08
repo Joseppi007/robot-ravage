@@ -233,11 +233,12 @@ class Direction(Enum) :
             return r
 
 class Robot :
-    def __init__(self) :
+    def __init__(self, id:int) :
         self.malicious = False
         self.network = None
         self.grid = None
         self.position = None
+        self.id = id
         self.planned_movement = Direction.STAY
     def __str__(self) :
         if self.malicious :
