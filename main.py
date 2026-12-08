@@ -3,10 +3,11 @@
 from helpful_objects import *
 
 class RobotCase1 (Robot) :
-    def __init__(self) :
+    def __init__(self, identification_number) :
         super().__init__()
         self.target = None
         self.others_positions = []
+        self.id = identification_number
     def on_startup(self) :
         pass
     def after_movement(self) :
@@ -27,7 +28,7 @@ def main() :
     bot_count = int(input("How many bots? "))
     match case_selected :
         case 1 :
-            bots = [RobotCase1() for i in range(bot_count)]
+            bots = [RobotCase1(i) for i in range(bot_count)]
             grid.scatter_list_of_bots(bots)
             for bot in bots :
                 bot.target = grid.target
