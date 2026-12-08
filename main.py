@@ -41,7 +41,7 @@ class RobotCase1 (Robot) :
                 queues.append(self.target_south_queue)
             if not assigned[2]:
                 queues.append(self.target_west_queue)
-            if assigned[3]:
+            if not assigned[3]:
                 queues.append(self.target_east_queue)
 
             closest = min(queues, key = lambda x : x[0][1])
