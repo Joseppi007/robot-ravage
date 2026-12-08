@@ -193,6 +193,44 @@ class Direction(Enum) :
     LEFT = 4
     def random() :
         return random.choice([Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT])
+    def to(position0, position1) :
+        """
+        The direction to head in to go from position0 to position1.
+        """
+        return Direction.to_options(position0, position1)[0]
+    def to_options(position0, position1) :
+        """
+        In order to go from position0 to position1, returns a list of
+        directions where, if the first item of the list cannot be taken due to
+        an obsticle, an alternative movement exists as the next element of the
+        list.
+        """
+        vertical_offset = position1.y - position0.y
+        horizontal_offset = position1.x - position1.x
+        if abs(vertical_offset) > abs(horizontal_offset) :
+            r = []
+            if vertical_offset < 0 :
+                r.append(Direction.UP)
+            if vertical_offset > 0 :
+                r.append(Direction.DOWN)
+            if horizontal_offset < 0 :
+                r.append(Direction.LEFT)
+            if horizontal_offset > 0 :
+                r.append(Direction.RIGHT)
+            r.append(Direction.STAY)
+            return r
+        else :
+            r = []
+            if horizontal_offset < 0 :
+                r.append(Direction.LEFT)
+            if horizontal_offset > 0 :
+                r.append(Direction.RIGHT)
+            if vertical_offset < 0 :
+                r.append(Direction.UP)
+            if vertical_offset > 0 :
+                r.append(Direction.DOWN)
+            r.append(Direction.STAY)
+            return r
 
 class Robot :
     def __init__(self, id:int) :
