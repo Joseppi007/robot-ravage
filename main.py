@@ -289,6 +289,9 @@ def kmeans_allocation(grid: Grid,self_id:int, robots:list[tuple[int, Position]])
             distances.sort(key = lambda x : x[1])
             if distances[0][0] == self_id :
                 assigned_cells.append(Position(row,col))
+    if len(assigned_cells) == 0 : # When there are no assigned cells, just use the current position as the bounding box.
+        p = [x for x in filter (lambda r : r[0] == self_id, robots)][0][1]
+        return (p.x, p.y, p.x, p.y)
     # min row, min col, max row, max col
     bound_box = (min(assigned_cells, key = lambda x : x.x).x,min(assigned_cells, key = lambda x : x.y).y, max(assigned_cells, key = lambda x : x.x).x, max(assigned_cells, key = lambda x : x.y).y)
     return bound_box
