@@ -97,7 +97,7 @@ class Grid :
             r.grid = self
             self.network.add_group_member(r)
             self.robots.append(r)
-    def loop_until_done(self, debug=False) :
+    def loop_until_done(self, debug=False, sleep=0) :
         """
         Goes between the messaging phase and movement phase over and over
         until the target is surrounded.
@@ -113,7 +113,7 @@ class Grid :
             self.network.handle_messages()
             if debug :
                 print(self)
-            time.sleep(1)
+            time.sleep(sleep)
     def is_target_surrounded(self) :
         """
         Checks if the target is surrounded. A target against a wall is

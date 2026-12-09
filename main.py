@@ -318,8 +318,8 @@ def main() :
                     if other_bot == bots :
                         continue
                     bot.others_positions.append((other_bot.id,other_bot.position))
-            print(grid)
-            grid.loop_until_done(debug = True)
+            # print(grid)
+            grid.loop_until_done(debug = True, sleep = 1)
         case 2 :
             bots = [RobotCase2(i) for i in range(bot_count)]
             grid.scatter_list_of_bots(bots)
@@ -329,13 +329,13 @@ def main() :
                         continue
                     bot.others_positions.append((other_bot.id, other_bot.position))
             print(grid.target.position)
-            grid.loop_until_done(debug = True)
+            grid.loop_until_done(debug = True, sleep = 1)
         case 3 :
             bots = [RobotCase3(i) for i in range(bot_count)]
             grid.scatter_list_of_bots(bots)
             for bot in bots:
                 bot.num_others = bot_count
-            grid.loop_until_done(debug=False)
+            grid.loop_until_done(debug=False, sleep = 1)
         case 4 :
             malicious_bot_count = int(input("How many of them are malicious? "))
             good_bot_count = bot_count - malicious_bot_count
