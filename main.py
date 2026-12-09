@@ -10,15 +10,51 @@ class RobotCase1 (Robot) :
         self.target = None
         self.others_positions = []
         self.assigned = None
+        self.message_counter = 0
+        self.short_term_heading = None
+        self.turn_counter = 0
+        self.no_go_locations = []
     def on_startup(self) :
         botsPos = self.others_positions + [(self.id,self.position)]
-        self.assigned = get_target_pos(self.target, self.id, botsPos)
-        print(self.assigned)
+        self.assigned = self.target.position # get_target_pos(self.target, self.id, botsPos)
 
     def after_movement(self) :
-        pass
+        self.planned_movement = Direction.to(self.position, self.assigned or self.position)
+        self.short_term_heading = self.position.direction(self.planned_movement)
+        self.broadcast_message(('POSITION', self.position))
+        self.message_counter = 0
+        self.turn_counter = 0
+        self.others_positions = []
+        self.no_go_locations = []
+        while ( self.short_term_heading == self.target.position or (not self.grid.is_position_in_grid(self.short_term_heading)) ) and self.turn_counter < 4 :
+            self.planned_movement = self.planned_movement.turn_right()
+            self.short_term_heading = self.position.direction(self.planned_movement)
+            self.turn_counter += 1
     def on_messaged(self, message) :
-        pass
+        match message.content :
+            case ('POSITION', p) :
+                self.others_positions.append((message.sender.id, p))
+                if p == self.short_term_heading :
+                    self.short_term_heading = self.position
+                    self.planned_movement = Direction.STAY
+                self.message_counter += 1
+            case ('MOVEMENT', p, direction) :
+                if ( message.sender.id < self.id or direction == Direction.STAY) and p.distance(self.position) == 1 :
+                    self.no_go_locations.append(p)
+                if p == self.short_term_heading :
+                    if message.sender.id < self.id or direction == Direction.STAY :
+                        while ( self.short_term_heading == self.target.position or (not self.grid.is_position_in_grid(self.short_term_heading)) or self.short_term_heading in self.no_go_locations ) and self.turn_counter < 4 :
+                            self.turn_counter += 1
+                            self.planned_movement = self.planned_movement.turn_right()
+                            self.short_term_heading = self.position.direction(self.planned_movement)
+                        if self.turn_counter >= 4 :
+                            self.short_term_heading = self.position
+                            self.planned_movement = Direction.STAY
+                        self.broadcast_message(('MOVEMENT', self.short_term_heading, self.planned_movement))
+        if self.message_counter == len(self.grid.robots) - 1 :
+            self.broadcast_message(('MOVEMENT', self.short_term_heading, self.planned_movement))
+            self.message_counter = 0
+
 
 class RobotCase2 (Robot) :
     def __init__(self, id:int) :
@@ -148,7 +184,7 @@ def main() :
                         continue
                     bot.others_positions.append((other_bot.id,other_bot.position))
             print(grid)
-            grid.loop_until_done(debug = False)
+            grid.loop_until_done(debug = True)
         case 2 :
             bots = [RobotCase2(i) for i in range(bot_count)]
             grid.scatter_list_of_bots(bots)
@@ -157,7 +193,7 @@ def main() :
                     if other_bot == bots:
                         continue
                     bot.others_positions.append((other_bot.id, other_bot.position))
-            grid.loop_until_done(debug = False)
+            grid.loop_until_done(debug = True)
         case 3 :
             pass
         case 4 :

@@ -131,6 +131,8 @@ class Grid :
         bots = [r for r in self.robots]
         random.shuffle(bots)
         return bots
+    def is_position_in_grid(self, pos) :
+        return pos.x >= 0 and pos.y >=0 and pos.x < self.length and pos.y < self.bredth
 
 class Wall :
     def __init__(self) :
@@ -206,7 +208,7 @@ class Direction(Enum) :
         list.
         """
         vertical_offset = position1.y - position0.y
-        horizontal_offset = position1.x - position1.x
+        horizontal_offset = position1.x - position0.x
         if abs(vertical_offset) > abs(horizontal_offset) :
             r = []
             if vertical_offset < 0 :
@@ -231,6 +233,42 @@ class Direction(Enum) :
                 r.append(Direction.DOWN)
             r.append(Direction.STAY)
             return r
+    def backwards(self) :
+        match self :
+            case Direction.UP :
+                return Direction.DOWN
+            case Direction.DOWN :
+                return Direction.UP
+            case Direction.LEFT :
+                return Direction.RIGHT
+            case Direction.RIGHT :
+                return Direction.LEFT
+            case _ :
+                return Direction.STAY
+    def turn_right(self) :
+        match self :
+            case Direction.UP :
+                return Direction.RIGHT
+            case Direction.DOWN :
+                return Direction.LEFT
+            case Direction.LEFT :
+                return Direction.UP
+            case Direction.RIGHT :
+                return Direction.DOWN
+            case _ :
+                return Direction.STAY
+    def turn_left(self) :
+        match self :
+            case Direction.UP :
+                return Direction.LEFT
+            case Direction.DOWN :
+                return Direction.RIGHT
+            case Direction.LEFT :
+                return Direction.DOWN
+            case Direction.RIGHT :
+                return Direction.UP
+            case _ :
+                return Direction.STAY
 
 class Robot :
     def __init__(self, id:int) :
@@ -244,7 +282,17 @@ class Robot :
         if self.malicious :
             return "X"
         else :
-            return "O"
+            match self.planned_movement :
+                case Direction.UP : 
+                    return "↑"
+                case Direction.DOWN : 
+                    return "↓"
+                case Direction.LEFT : 
+                    return "←"
+                case Direction.RIGHT : 
+                    return "→"
+                case _ :
+                    return "O"
     def send_message(self, reciever, content) :
         self.network.send_message(Message(self, reciever, content))
     def broadcast_message(self, content) :
