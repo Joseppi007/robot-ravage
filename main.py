@@ -16,7 +16,7 @@ class RobotCase1 (Robot) :
         self.no_go_locations = []
     def on_startup(self) :
         botsPos = self.others_positions + [(self.id,self.position)]
-        self.assigned = self.target.position # get_target_pos(self.target, self.id, botsPos)
+        self.assigned = get_target_pos(self.target, self.id, botsPos) # self.target.position
 
     def after_movement(self) :
         self.planned_movement = Direction.to(self.position, self.assigned or self.position)
@@ -45,17 +45,22 @@ class RobotCase1 (Robot) :
                     self.no_go_locations.append(p)
                 if p == self.short_term_heading :
                     if message.sender.id < self.id or direction == Direction.STAY :
-                        while ( self.short_term_heading == self.target.position or (not self.grid.is_position_in_grid(self.short_term_heading)) or self.short_term_heading in self.no_go_locations ) and self.turn_counter < 4 :
-                            self.turn_counter += 1
-                            self.planned_movement = self.planned_movement.turn_right()
-                            self.short_term_heading = self.position.direction(self.planned_movement)
-                        if self.turn_counter >= 4 :
-                            self.short_term_heading = self.position
-                            self.planned_movement = Direction.STAY
-                        self.broadcast_message(('MOVEMENT', self.short_term_heading, self.planned_movement))
+                        self.spin_around_to_not_collide()
         if self.message_counter == len(self.grid.robots) - 1 :
             self.broadcast_message(('MOVEMENT', self.short_term_heading, self.planned_movement))
             self.message_counter = 0
+    def spin_around_to_not_collide(self) :
+        b = True
+        while b or ( ( self.short_term_heading == self.target.position or (not self.grid.is_position_in_grid(self.short_term_heading)) or self.short_term_heading in self.no_go_locations ) and self.turn_counter < 4 ) :
+            b = False
+            self.turn_counter += 1
+            self.planned_movement = self.planned_movement.turn_right()
+            self.short_term_heading = self.position.direction(self.planned_movement)
+        if self.turn_counter >= 4 :
+            self.short_term_heading = self.position
+            self.planned_movement = Direction.STAY
+        self.broadcast_message(('MOVEMENT', self.short_term_heading, self.planned_movement))
+        
 
 
 class RobotCase2 (Robot) :
