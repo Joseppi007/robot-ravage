@@ -34,6 +34,8 @@ class RobotCase1 (Robot) :
         match message.content :
             case ('POSITION', p) :
                 self.others_positions.append((message.sender.id, p))
+                if p.distance(self.position) == 1 :
+                    self.no_go_locations.append(p)
                 if p == self.short_term_heading :
                     self.short_term_heading = self.position
                     self.planned_movement = Direction.STAY
