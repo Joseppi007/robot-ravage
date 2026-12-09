@@ -269,6 +269,12 @@ class Direction(Enum) :
                 return Direction.UP
             case _ :
                 return Direction.STAY
+class MessageType(Enum) :
+    POSITION = 0,
+    TARGET = 1,
+    MOVE_TO = 2,
+    ACCEPT = 3,
+    REJECT = 4
 
 class Robot :
     def __init__(self, id:int) :
@@ -283,13 +289,13 @@ class Robot :
             return "X"
         else :
             match self.planned_movement :
-                case Direction.UP : 
+                case Direction.UP :
                     return "↑"
-                case Direction.DOWN : 
+                case Direction.DOWN :
                     return "↓"
-                case Direction.LEFT : 
+                case Direction.LEFT :
                     return "←"
-                case Direction.RIGHT : 
+                case Direction.RIGHT :
                     return "→"
                 case _ :
                     return "O"
