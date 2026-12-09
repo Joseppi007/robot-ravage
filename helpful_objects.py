@@ -146,6 +146,8 @@ class Position :
         self.y = y
     def __str__(self) :
         return f"<{self.x},{self.y}>"
+    def __repr__(self) :
+        return str(self)
     def __eq__(self, other) :
         if issubclass(type(other), Position) :
             return self.x == other.x and self.y == other.y

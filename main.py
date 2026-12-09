@@ -72,6 +72,8 @@ class RobotCase2 (Robot) :
         self.assigned = None
         self.no_go_locations = []
         self.message_counter = 0
+        self.message_counter2 = 0
+        self.turn_counter = 0
     def on_startup(self) :
         botsPos = self.others_positions + [(self.id,self.position)]
         search_area = kmeans_allocation(self.grid, self.id, botsPos)
@@ -79,19 +81,78 @@ class RobotCase2 (Robot) :
         self.others_positions = []
         self.no_go_locations = []
         self.message_counter = 0
+        self.message_counter2 = 0
+        self.turn_counter = 0
         if self.target is None:
             target = self.grid.target.position
             if self.position.up() == target or self.position.down() == target or self.position.left() == target or self.position.right() == target:
-                self.broadcast_message((MessageType.TARGET, {"Position": target}))
-
+                self.broadcast_message((MessageType.TARGET, {"Target": Target(target), "Position": self.position}))
+            else :
+                self.planned_movement = Direction.random()
+                while (not self.grid.is_position_in_grid(self.short_term_heading())) and self.turn_counter < 4 :
+                    self.planned_movement = self.planned_movement.turn_right()
+                    self.turn_counter += 1
+                if self.turn_counter >= 4 :
+                    self.planned_movement = Direction.STAY
+                self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
+        else :
+            self.planned_movement = Direction.to(self.position, self.assigned or self.position)
+            self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
+            while ( self.short_term_heading() == self.target.position or (not self.grid.is_position_in_grid(self.short_term_heading())) ) and self.turn_counter < 4 :
+                self.planned_movement = self.planned_movement.turn_right()
+                self.turn_counter += 1
+            
     def on_messaged(self, message) :
         type, content = message.content
         match type:
             case MessageType.TARGET:
                 if self.target is None:
-                    self.target = content['Position']
+                    self.target = content['Target']
+                self.broadcast_message((MessageType.ACCEPT, {"Position": self.position, "Target": self.target}))
+                self.message_counter2 += 1
+                self.others_positions.append((message.sender.id, content['Position']))
+            case MessageType.ACCEPT :
+                self.message_counter2 += 1
+                p = content["Position"]
+                if self.target is None:
+                    self.target = content['Target']
+                self.others_positions.append((message.sender.id, p))
             case MessageType.POSITION:
                 p = content["Position"]
+                # self.others_positions.append((message.sender.id, p))
+                if p.distance(self.position) == 1 :
+                    self.no_go_locations.append(p)
+                if p == self.short_term_heading() :
+                    self.planned_movement = Direction.STAY
+                self.message_counter += 1
+                if self.message_counter == len(self.grid.robots) - 1 :
+                    self.broadcast_message((MessageType.MOVE_TO, {"Position": self.short_term_heading(), "Direction": self.planned_movement}))
+                    self.message_counter = 0
+            case MessageType.MOVE_TO :
+                p = content["Position"]
+                d = content["Direction"]
+                if ( message.sender.id < self.id or d == Direction.STAY ) and p.distance(self.position) == 1 :
+                    self.no_go_locations.append(p)
+                if p == self.short_term_heading() :
+                    if message.sender.id < self.id or d == Direction.STAY :
+                        self.spin_around_to_not_collide()
+        if self.message_counter2 == len(self.grid.robots) - 1 :
+            botsPos = self.others_positions + [(self.id,self.position)]
+            botsPos = sorted(botsPos, key = lambda b : b[0])
+            self.assigned = get_target_pos(self.target, self.id, botsPos)
+            self.message_counter2 = 0
+                
+    def spin_around_to_not_collide(self) :
+        b = True
+        while b or ( ( (self.target is not None and self.short_term_heading() == self.target.position) or (not self.grid.is_position_in_grid(self.short_term_heading())) or self.short_term_heading() in self.no_go_locations ) and self.turn_counter < 4 ) :
+            b = False
+            self.turn_counter += 1
+            self.planned_movement = self.planned_movement.turn_right()
+        if self.turn_counter >= 4 :
+            self.planned_movement = Direction.STAY
+        self.broadcast_message((MessageType.MOVE_TO, {"Position":self.short_term_heading(), "Direction":self.planned_movement}))
+    def short_term_heading(self) :
+        return self.position.direction(self.planned_movement)
 
 
 class RobotCase3 (Robot) :
