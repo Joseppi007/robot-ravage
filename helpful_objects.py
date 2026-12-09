@@ -1,3 +1,4 @@
+import time
 from enum import Enum
 import random
 
@@ -112,6 +113,7 @@ class Grid :
             self.network.handle_messages()
             if debug :
                 print(self)
+            time.sleep(1)
     def is_target_surrounded(self) :
         """
         Checks if the target is surrounded. A target against a wall is
@@ -328,6 +330,95 @@ class Robot :
         This method is called when a message is recieved.
         """
         pass
+
+    def get_target_pos(self, target: Target, self_id: int, robots: list[tuple[int, Position]]) -> Position:
+        # Get positions of robots relative to the different sides of the target
+        assignments = {}
+        assigned_pos = None
+
+        target_north_queue = []
+        target_south_queue = []
+        target_east_queue = []
+        target_west_queue = []
+
+        for b in robots:
+            assignments[b[0]] = None
+            target_north_queue.append((b[0], target.position.up().distance(b[1])))
+            target_south_queue.append((b[0], target.position.down().distance(b[1])))
+            target_west_queue.append((b[0], target.position.left().distance(b[1])))
+            target_east_queue.append((b[0], target.position.right().distance(b[1])))
+
+        # sort lists by closest distance
+        target_north_queue = sorted(target_north_queue, key=lambda x: x[1])
+        target_south_queue = sorted(target_south_queue, key=lambda x: x[1])
+        target_west_queue = sorted(target_west_queue, key=lambda x: x[1])
+        target_east_queue = sorted(target_east_queue, key=lambda x: x[1])
+
+        assigned = [False, False, False, False]  # north, south, west, east
+
+        while not assigned[0] or not assigned[1] or not assigned[2] or not assigned[3]:
+            queues = []
+            if not assigned[0]:
+                if target.position.up().y == 0:
+                    assigned[0] = True
+                    continue
+                queues.append(target_north_queue)
+            if not assigned[1]:
+                if not assigned[0]:
+                    if target.position.up().y == self.grid.bredth - 1:
+                        assigned[1] = True
+                        continue
+                queues.append(target_south_queue)
+            if not assigned[2]:
+                if target.position.up().x == 0:
+                    assigned[2] = True
+                    continue
+                queues.append(target_west_queue)
+            if not assigned[3]:
+                if target.position.up().x == self.grid.length - 1:
+                    assigned[3] = True
+                    continue
+                queues.append(target_east_queue)
+
+            closest = min(queues, key=lambda x: x[0][1])
+
+            if closest == target_north_queue:
+                assigned[0] = True
+                for bot in target_north_queue:
+                    if assignments[bot[0]] is None:
+                        assignments[bot[0]] = target.position.up()
+                        if bot[0] == self_id:
+                            assigned_pos = target.position.up()
+                        break
+
+            elif closest == target_south_queue:
+                assigned[1] = True
+                for bot in target_south_queue:
+                    if assignments[bot[0]] is None:
+                        assignments[bot[0]] = target.position.down()
+                        if bot[0] == self_id:
+                            assigned_pos = target.position.down()
+                        break
+
+            elif closest == target_west_queue:
+                assigned[2] = True
+                for bot in target_west_queue:
+                    if assignments[bot[0]] is None:
+                        assignments[bot[0]] = target.position.left()
+                        if bot[0] == self_id:
+                            assigned_pos = target.position.left()
+                        break
+
+            else:
+                assigned[3] = True
+                for bot in target_east_queue:
+                    if assignments[bot[0]] is None:
+                        assignments[bot[0]] = target.position.right()
+                        if bot[0] == self_id:
+                            assigned_pos = target.position.right()
+                        break
+
+        return assigned_pos
 
 class Message :
     def __init__(self, sender, reciever, content) :

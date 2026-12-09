@@ -1,6 +1,4 @@
 #!/usr/bin/env python
-from unittest import case
-
 from helpful_objects import *
 import math
 
@@ -16,7 +14,7 @@ class RobotCase1 (Robot) :
         self.no_go_locations = []
     def on_startup(self) :
         botsPos = self.others_positions + [(self.id,self.position)]
-        self.assigned = get_target_pos(self.target, self.id, botsPos) # self.target.position
+        self.assigned = self.get_target_pos(self.target, self.id, botsPos) # self.target.position
 
     def after_movement(self) :
         self.planned_movement = Direction.to(self.position, self.assigned or self.position)
@@ -68,15 +66,48 @@ class RobotCase2 (Robot) :
         super().__init__(id)
         self.target = None
         self.others_positions = []
-        self.search_location = [[None, None], [None, None]] #represents a bounding box of the search area
+        self.search_location = None #represents a bounding box of the search area
         self.assigned = None
         self.no_go_locations = []
         self.message_counter = 0
         self.message_counter2 = 0
         self.turn_counter = 0
+        self.start_search = False
+        self.search_corner = None
+        self.new_row = True
+        self.previous_move = None
+    class Corner(Enum):
+        TL = 0,
+        TR = 1,
+        BL = 2,
+        BR = 3
     def on_startup(self) :
         botsPos = self.others_positions + [(self.id,self.position)]
-        search_area = kmeans_allocation(self.grid, self.id, botsPos)
+        area = kmeans_allocation(self.grid, self.id, botsPos)
+        self.search_location = area
+        tl, tr, br, bl = Position(area[0],area[1]), Position(area[0], area[3]), Position(area[2],area[1]), Position(area[2], area[3])
+        poses = [tl, tr, br, bl]
+        min_dist = None
+        min_pose = None
+        for pose in poses:
+            if min_dist is None :
+                min_pose = pose
+                min_dist = self.position.distance(pose)
+            if self.position.distance(pose) < min_dist:
+                min_pose = pose
+                min_dist = self.position.distance(pose)
+        self.assigned = min_pose
+        match (self.assigned.x,self.assigned.y):
+            case (tl.x,tl.y):
+                self.search_corner = self.Corner.TL
+            case (tr.x,tr.y):
+                self.search_corner = self.Corner.TR
+            case (bl.x,bl.y):
+                self.search_corner = self.Corner.BL
+            case (br.x,br.y):
+                self.search_corner = self.Corner.BR
+
+
     def after_movement(self) :
         self.others_positions = []
         self.no_go_locations = []
@@ -87,14 +118,72 @@ class RobotCase2 (Robot) :
             target = self.grid.target.position
             if self.position.up() == target or self.position.down() == target or self.position.left() == target or self.position.right() == target:
                 self.broadcast_message((MessageType.TARGET, {"Target": Target(target), "Position": self.position}))
-            else :
-                self.planned_movement = Direction.random()
-                while (not self.grid.is_position_in_grid(self.short_term_heading())) and self.turn_counter < 4 :
-                    self.planned_movement = self.planned_movement.turn_right()
-                    self.turn_counter += 1
-                if self.turn_counter >= 4 :
-                    self.planned_movement = Direction.STAY
-                self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
+            else:
+                if not self.start_search:
+                    if self.position == self.assigned:
+                        self.start_search = True
+                    else:
+                        self.planned_movement = Direction.to(self.position, self.assigned)
+                else:
+                    diff_x, diff_y = self.search_location[2]-self.search_location[0], self.search_location[3]-self.search_location[1]
+                    row_major = False
+                    if diff_x >= diff_y:
+                        row_major = True
+                    if row_major:
+                        row_change = Direction.DOWN
+                        if self.search_corner == self.Corner.BL or self.search_corner == self.Corner.BR:
+                            row_change == Direction.UP
+                        if self.position.x == self.search_location[0]:
+                            if self.new_row:
+                                self.planned_movement = Direction.RIGHT
+                                self.new_row = False
+                            else:
+                                self.planned_movement = row_change
+                                self.new_row = True
+                        elif self.position.x == self.search_location[2]:
+                            if self.new_row:
+                                self.planned_movement = Direction.LEFT
+                                self.new_row = False
+                            else:
+                                self.planned_movement = row_change
+                                self.new_row = True
+                        else:
+                            self.planned_movement = self.previous_move
+                        if self.position.y > self.search_location[3] or self.position.y < self.search_location[1]:
+                            self.planned_movement = Direction.STAY
+                    else:
+                        col_change = Direction.LEFT
+                        if self.search_corner == self.Corner.TL or self.search_corner == self.Corner.BL:
+                            col_change = Direction.RIGHT
+                        if self.position.y == self.search_location[1]:
+                            if self.new_row:
+                                self.planned_movement = Direction.DOWN
+                                self.new_row = False
+                            else:
+                                self.planned_movement = col_change
+                                self.new_row = True
+                        elif self.position.y == self.search_location[3]:
+                            if self.new_row:
+                                self.planned_movement = Direction.UP
+                                self.new_row = False
+                            else:
+                                self.planned_movement = col_change
+                                self.new_row = True
+                        else:
+                            self.planned_movement = self.previous_move
+                        if self.position.x > self.search_location[2] or self.position.x < self.search_location[0]:
+                            self.planned_movement = Direction.STAY
+
+
+
+
+                # while (not self.grid.is_position_in_grid(self.short_term_heading())) and self.turn_counter < 4 :
+                #     self.planned_movement = self.planned_movement.turn_right()
+                #     self.turn_counter += 1
+                # if self.turn_counter >= 4 :
+                #     self.planned_movement = Direction.STAY
+            self.previous_move = self.planned_movement
+            self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
         else :
             self.planned_movement = Direction.to(self.position, self.assigned or self.position)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
@@ -139,7 +228,7 @@ class RobotCase2 (Robot) :
         if self.message_counter2 == len(self.grid.robots) - 1 :
             botsPos = self.others_positions + [(self.id,self.position)]
             botsPos = sorted(botsPos, key = lambda b : b[0])
-            self.assigned = get_target_pos(self.target, self.id, botsPos)
+            self.assigned = self.get_target_pos(self.target, self.id, botsPos)
             self.message_counter2 = 0
                 
     def spin_around_to_not_collide(self) :
@@ -184,7 +273,7 @@ class RobotCase3 (Robot) :
                 poses = []
                 for k, v in self.robot_positions.items():
                     poses.append((k, v))
-                self.assigned = get_target_pos(self.target, self.id, poses)
+                self.assigned = self.get_target_pos(self.target, self.id, poses)
                 if not self.assigned is None:
                     self.planned_movement = self.position.to(self.assigned) # replace with moving twoards target code
 
@@ -200,83 +289,11 @@ def kmeans_allocation(grid: Grid,self_id:int, robots:list[tuple[int, Position]])
             distances.sort(key = lambda x : x[1])
             if distances[0][0] == self_id :
                 assigned_cells.append(Position(row,col))
-    return assigned_cells
+    # min row, min col, max row, max col
+    bound_box = (min(assigned_cells, key = lambda x : x.x).x,min(assigned_cells, key = lambda x : x.y).y, max(assigned_cells, key = lambda x : x.x).x, max(assigned_cells, key = lambda x : x.y).y)
+    return bound_box
 
-def get_target_pos(target: Target, self_id: int, robots:list[tuple[int, Position]])-> Position:
-    # Get positions of robots relative to the different sides of the target
-    assignments = {}
-    assigned_pos = None
 
-    target_north_queue = []
-    target_south_queue = []
-    target_east_queue = []
-    target_west_queue = []
-
-    for b in robots:
-        assignments[b[0]] = None
-        target_north_queue.append((b[0], target.position.up().distance(b[1])))
-        target_south_queue.append((b[0], target.position.down().distance(b[1])))
-        target_west_queue.append((b[0], target.position.left().distance(b[1])))
-        target_east_queue.append((b[0], target.position.right().distance(b[1])))
-
-    # sort lists by closest distance
-    target_north_queue = sorted(target_north_queue, key=lambda x: x[1])
-    target_south_queue = sorted(target_south_queue, key=lambda x: x[1])
-    target_west_queue = sorted(target_west_queue, key=lambda x: x[1])
-    target_east_queue = sorted(target_east_queue, key=lambda x: x[1])
-
-    assigned = [False, False, False, False]  # north, south, west, east
-
-    while not assigned[0] or not assigned[1] or not assigned[2] or not assigned[3]:
-        queues = []
-        if not assigned[0]:
-            queues.append(target_north_queue)
-        if not assigned[1]:
-            queues.append(target_south_queue)
-        if not assigned[2]:
-            queues.append(target_west_queue)
-        if not assigned[3]:
-            queues.append(target_east_queue)
-
-        closest = min(queues, key=lambda x: x[0][1])
-
-        if closest == target_north_queue:
-            assigned[0] = True
-            for bot in target_north_queue:
-                if assignments[bot[0]] is None:
-                    assignments[bot[0]] = target.position.up()
-                    if bot[0] == self_id:
-                        assigned_pos = target.position.up()
-                    break
-
-        elif closest == target_south_queue:
-            assigned[1] = True
-            for bot in target_south_queue:
-                if assignments[bot[0]] is None:
-                    assignments[bot[0]] = target.position.down()
-                    if bot[0] == self_id:
-                        assigned_pos = target.position.down()
-                    break
-
-        elif closest == target_west_queue:
-            assigned[2] = True
-            for bot in target_west_queue:
-                if assignments[bot[0]] is None:
-                    assignments[bot[0]] = target.position.left()
-                    if bot[0] == self_id:
-                        assigned_pos = target.position.left()
-                    break
-
-        else:
-            assigned[3] = True
-            for bot in target_east_queue:
-                if assignments[bot[0]] is None:
-                    assignments[bot[0]] = target.position.right()
-                    if bot[0] == self_id:
-                        assigned_pos = target.position.right()
-                    break
-
-    return assigned_pos
 
 
 
@@ -311,6 +328,7 @@ def main() :
                     if other_bot == bots:
                         continue
                     bot.others_positions.append((other_bot.id, other_bot.position))
+            print(grid.target.position)
             grid.loop_until_done(debug = True)
         case 3 :
             bots = [RobotCase3(i) for i in range(bot_count)]
