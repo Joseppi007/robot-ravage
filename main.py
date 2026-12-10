@@ -498,7 +498,7 @@ class RobotCase4Nonmalicious (Robot) :
                 p = content["Position"]
                 if self.others_positions is None:
                     self.others_positions = []
-                # self.others_positions.append((message.sender.id, p))
+                self.others_positions.append((message.sender.id, p))
                 if p.distance(self.position) == 1:
                     self.no_go_locations.append(p)
                 if p == self.short_term_heading():
@@ -703,7 +703,7 @@ class RobotCase4Malicious (Robot) :
                 p = content["Position"]
                 if self.others_positions is None:
                     self.others_positions = []
-                # self.others_positions.append((message.sender.id, p))
+                self.others_positions.append((message.sender.id, p))
                 if p.distance(self.position) == 1:
                     self.no_go_locations.append(p)
                 if p == self.short_term_heading():
