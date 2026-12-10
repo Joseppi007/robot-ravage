@@ -462,6 +462,10 @@ class RobotCase4Nonmalicious (Robot) :
     def after_movement(self):
         if self.others_positions is None:
             return
+        for n in self.neighbors() :
+            if issubclass( type(n), RobotCase4Malicious ) :
+                self.send_message(n, (MessageType.SUSPEND, {}))
+                # This simulates malicious bots getting cut out of the network.
         self.others_positions = []
         self.no_go_locations = []
         self.message_counter = 0
@@ -646,6 +650,7 @@ class RobotCase4Malicious (Robot) :
         self.previous_move = None
         self.initial = False
         self.malicious = True
+        self.suspended = False
     class Corner(Enum):
         TL = 0,
         TR = 1,
@@ -656,6 +661,11 @@ class RobotCase4Malicious (Robot) :
         self.broadcast_message((MessageType.POSITION, {"Position": self.position, "Id": self.id}))
 
     def after_movement(self):
+        if self.suspended :
+            self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
+            self.broadcast_message((MessageType.MOVE_TO, {"Position": self.short_term_heading(), "Direction": self.planned_movement}))
+            self.planned_movement = Direction.STAY
+            return
         if self.others_positions is None:
             return
         self.others_positions = []
@@ -738,6 +748,9 @@ class RobotCase4Malicious (Robot) :
                 self.turn_counter += 1
 
     def on_messaged(self, message):
+        if self.suspended :
+            self.planned_movement = Direction.STAY
+            return
         type, content = message.content
         match type:
             case MessageType.TARGET:
@@ -802,6 +815,10 @@ class RobotCase4Malicious (Robot) :
                 if p == self.short_term_heading():
                     if message.sender.id < self.id or d == Direction.STAY:
                         self.spin_around_to_not_collide()
+            case MessageType.SUSPEND :
+                self.suspended = True
+                self.planned_movement = Direction.STAY
+                self.broadcast_message((MessageType.MOVE_TO, {"Position": self.short_term_heading(), "Direction": self.planned_movement}))
         if self.message_counter2 == len(self.grid.robots) - 1:
             botsPos = self.others_positions + [(self.id, self.position)]
             botsPos = sorted(botsPos, key=lambda b: b[0])

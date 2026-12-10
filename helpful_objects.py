@@ -278,7 +278,8 @@ class MessageType(Enum) :
     TARGET = 1,
     MOVE_TO = 2,
     ACCEPT = 3,
-    REJECT = 4
+    REJECT = 4,
+    SUSPEND = 5
 
 class Robot :
     def __init__(self, id:int) :
@@ -423,6 +424,14 @@ class Robot :
                         break
 
         return assigned_pos
+
+    def neighbors (self) :
+        a = []
+        a.append(self.grid.get(self.position.left()))
+        a.append(self.grid.get(self.position.up()))
+        a.append(self.grid.get(self.position.right()))
+        a.append(self.grid.get(self.position.down()))
+        return a
 
 class Message :
     def __init__(self, sender, reciever, content) :
