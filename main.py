@@ -253,6 +253,7 @@ class RobotCase3 (RobotCase2) :
     def __init__(self, id: int):
         super().__init__(id)
         self.initial = False
+        self.others_positions = None
 
     def on_startup(self):
         self.broadcast_message((MessageType.POSITION, {"Position": self.position, "Id": self.id}))
@@ -261,6 +262,7 @@ class RobotCase3 (RobotCase2) :
         if self.others_positions is None:
             return
         if self.target is None:
+            self.others_positions = []
             self.grid_search()
         else:
             path = self.get_path(self.position, self.assigned)
