@@ -365,17 +365,17 @@ class Robot :
                 queues.append(target_north_queue)
             if not assigned[1]:
                 if not assigned[0]:
-                    if target.position.up().y == self.grid.bredth - 1:
+                    if target.position.down().y == self.grid.bredth - 1:
                         assigned[1] = True
                         continue
                 queues.append(target_south_queue)
             if not assigned[2]:
-                if target.position.up().x == 0:
+                if target.position.left().x == 0:
                     assigned[2] = True
                     continue
                 queues.append(target_west_queue)
             if not assigned[3]:
-                if target.position.up().x == self.grid.length - 1:
+                if target.position.right().x == self.grid.length - 1:
                     assigned[3] = True
                     continue
                 queues.append(target_east_queue)

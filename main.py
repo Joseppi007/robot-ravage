@@ -149,8 +149,6 @@ class RobotCase2 (Robot) :
                                 self.new_row = True
                         else:
                             self.planned_movement = self.previous_move
-                        if self.position.y > self.search_location[3] or self.position.y < self.search_location[1]:
-                            self.planned_movement = Direction.STAY
                     else:
                         col_change = Direction.LEFT
                         if self.search_corner == self.Corner.TL or self.search_corner == self.Corner.BL:
@@ -171,17 +169,14 @@ class RobotCase2 (Robot) :
                                 self.new_row = True
                         else:
                             self.planned_movement = self.previous_move
-                        if self.position.x > self.search_location[2] or self.position.x < self.search_location[0]:
-                            self.planned_movement = Direction.STAY
-
-
-
 
                 # while (not self.grid.is_position_in_grid(self.short_term_heading())) and self.turn_counter < 4 :
                 #     self.planned_movement = self.planned_movement.turn_right()
                 #     self.turn_counter += 1
                 # if self.turn_counter >= 4 :
                 #     self.planned_movement = Direction.STAY
+                if not self.grid.is_position_in_grid(self.position.direction(self.planned_movement)):
+                    self.planned_movement = Direction.STAY
             self.previous_move = self.planned_movement
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
         else :
