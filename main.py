@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 from helpful_objects import *
-import math
+
 
 class RobotCase1 (Robot) :
     def __init__(self, id:int) :
@@ -395,6 +395,7 @@ class RobotCase4Nonmalicious (Robot) :
         self.new_row = True
         self.previous_move = None
         self.initial = False
+        self.to_target = False
     class Corner(Enum):
         TL = 0,
         TR = 1,
@@ -510,7 +511,8 @@ class RobotCase4Nonmalicious (Robot) :
                 p = content["Position"]
                 if self.others_positions is None:
                     self.others_positions = []
-                self.others_positions.append((message.sender.id, p))
+                if self.to_target:
+                    self.others_positions.append((message.sender.id, p))
                 if p.distance(self.position) == 1:
                     self.no_go_locations.append(p)
                 if p == self.short_term_heading():
@@ -561,6 +563,7 @@ class RobotCase4Nonmalicious (Robot) :
             botsPos = sorted(botsPos, key=lambda b: b[0])
             self.assigned = self.get_target_pos(botsPos)
             self.message_counter2 = 0
+            self.to_target =True
 
     def spin_around_to_not_collide(self):
         b = True
@@ -597,6 +600,7 @@ class RobotCase4Malicious (Robot) :
         self.initial = False
         self.malicious = True
         self.suspended = False
+        self.to_target = False
     class Corner(Enum):
         TL = 0,
         TR = 1,
@@ -715,7 +719,8 @@ class RobotCase4Malicious (Robot) :
                 p = content["Position"]
                 if self.others_positions is None:
                     self.others_positions = []
-                self.others_positions.append((message.sender.id, p))
+                if self.to_target:
+                    self.others_positions.append((message.sender.id, p))
                 if p.distance(self.position) == 1:
                     self.no_go_locations.append(p)
                 if p == self.short_term_heading():
@@ -770,6 +775,7 @@ class RobotCase4Malicious (Robot) :
             botsPos = sorted(botsPos, key=lambda b: b[0])
             self.assigned = self.get_target_pos(botsPos)
             self.message_counter2 = 0
+            self.to_target = True
 
     def spin_around_to_not_collide(self):
         b = True
@@ -786,33 +792,6 @@ class RobotCase4Malicious (Robot) :
 
     def short_term_heading(self):
         return self.position.direction(self.planned_movement)
-
-
-def kmeans_allocation(grid: Grid,self_id:int, robots:list[tuple[int, Position]]) -> list[Position] :
-    '''
-    Perform k-means cluster for grid search. Requires robots to know positions of other robots
-    :param grid:
-    :param self_id:
-    :param robots:
-    :return:
-    '''
-    assigned_cells = []
-    for row in range(grid.bredth):
-        for col in range(grid.length):
-            distances = []
-            for bot_id,pos in robots:
-                dist = pos.distance(Position(col,row))
-                distances.append((bot_id,dist))
-            distances.sort(key = lambda x : x[1])
-            if distances[0][0] == self_id :
-                assigned_cells.append(Position(col,row))
-    if len(assigned_cells) == 0 : # When there are no assigned cells, just use the current position as the bounding box.
-        p = [x for x in filter (lambda r : r[0] == self_id, robots)][0][1]
-        return (p.x, p.y, p.x, p.y)
-    # min row, min col, max row, max col
-    bound_box = (min(assigned_cells, key = lambda x : x.x).x,min(assigned_cells, key = lambda x : x.y).y, max(assigned_cells, key = lambda x : x.x).x, max(assigned_cells, key = lambda x : x.y).y)
-    return bound_box
-
 
 
 
