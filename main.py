@@ -85,6 +85,7 @@ class RobotCase2 (Robot) :
         botsPos = self.others_positions + [(self.id,self.position)]
         area = kmeans_allocation(self.grid, self.id, botsPos)
         self.search_location = area
+        print(f"ID: {self.id}, Position: {self.position}, Area:{area}")
         tl, tr, br, bl = Position(area[0],area[1]), Position(area[0], area[3]), Position(area[2],area[1]), Position(area[2], area[3])
         poses = [tl, tr, br, bl]
         min_dist = None
@@ -371,7 +372,7 @@ class RobotCase3 (Robot) :
                     self.planned_movement = Direction.STAY
                 self.message_counter += 1
                 if self.message_counter == len(self.grid.robots) - 1:
-                    if not self.initial: #after initial positions received run kmeans
+                    if not self.initial: #after initial positions received, run kmeans
                         botsPos = self.others_positions + [(self.id, self.position)]
                         area = kmeans_allocation(self.grid, self.id, botsPos)
                         self.search_location = area
@@ -439,11 +440,11 @@ def kmeans_allocation(grid: Grid,self_id:int, robots:list[tuple[int, Position]])
         for col in range(grid.length):
             distances = []
             for bot_id,pos in robots:
-                dist = pos.distance(Position(row,col))
+                dist = pos.distance(Position(col,row))
                 distances.append((bot_id,dist))
             distances.sort(key = lambda x : x[1])
             if distances[0][0] == self_id :
-                assigned_cells.append(Position(row,col))
+                assigned_cells.append(Position(col,row))
     if len(assigned_cells) == 0 : # When there are no assigned cells, just use the current position as the bounding box.
         p = [x for x in filter (lambda r : r[0] == self_id, robots)][0][1]
         return (p.x, p.y, p.x, p.y)
