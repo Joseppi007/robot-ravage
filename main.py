@@ -16,14 +16,10 @@ class RobotCase1 (Robot) :
         self.assigned = self.get_target_pos(botsPos) # self.target.position
 
     def after_movement(self) :
-        options = Direction.to_options(self.position, self.assigned or self.position)
-        print(options)
-        for i in range(len(options)):
-            print(f"ID: {self.id}, Position: {self.position}, Option: {options[i]}, Assigned: {self.assigned}")
-            obj = self.grid.get(self.position.direction(options[i]))
-            if obj is None:
-                self.planned_movement = options[i]
-                break
+        path = self.grid.get_path(self.position,self.assigned)
+        n = path[0] if len(path) > 0 else self.position
+        self.planned_movement = Direction.to(self.position, n)
+
         self.short_term_heading = self.position.direction(self.planned_movement)
         self.broadcast_message(('POSITION', self.position))
 
@@ -125,11 +121,14 @@ class RobotCase2 (Robot) :
         if self.target is None:
             self.grid_search()
         else :
-            self.planned_movement = Direction.to(self.position, self.assigned or self.position)
+            path = self.grid.get_path(self.position, self.assigned)
+            n = path[0] if len(path) > 0 else self.position
+            self.planned_movement = Direction.to(self.position, n)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
             while ( self.short_term_heading() == self.target.position or (not self.grid.is_position_in_grid(self.short_term_heading())) ) and self.turn_counter < 4 :
                 self.planned_movement = self.planned_movement.turn_right()
                 self.turn_counter += 1
+
     def on_messaged(self, message) :
         type, content = message.content
         match type:
@@ -179,8 +178,10 @@ class RobotCase2 (Robot) :
         if self.turn_counter >= 4 :
             self.planned_movement = Direction.STAY
         self.broadcast_message((MessageType.MOVE_TO, {"Position":self.short_term_heading(), "Direction":self.planned_movement}))
+
     def short_term_heading(self) :
         return self.position.direction(self.planned_movement)
+
     def grid_search(self):
         target = self.grid.target.position
         if self.position.up() == target or self.position.down() == target or self.position.left() == target or self.position.right() == target:
@@ -268,7 +269,9 @@ class RobotCase3 (RobotCase2) :
         if self.target is None:
             self.grid_search()
         else:
-            self.planned_movement = Direction.to(self.position, self.assigned or self.position)
+            path = self.grid.get_path(self.position, self.assigned)
+            n = path[0] if len(path) > 0 else self.position
+            self.planned_movement = Direction.to(self.position, n)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
             while (self.short_term_heading() == self.target.position or (
             not self.grid.is_position_in_grid(self.short_term_heading()))) and self.turn_counter < 4:

@@ -1,6 +1,8 @@
 import time
 from enum import Enum
 import random
+from sysconfig import get_path
+
 
 class Grid :
     def __init__(self, length, bredth) :
@@ -135,6 +137,38 @@ class Grid :
         return bots
     def is_position_in_grid(self, pos) :
         return pos.x >= 0 and pos.y >=0 and pos.x < self.length and pos.y < self.bredth
+    def get_path(self, start: Position, end: Position) :
+        '''
+        Use BFS to get path from start to end avoiding obstacles, to be used only when robots have other robot poses
+        :param start: Start of path
+        :param end: End of path
+        :return: List of nodes
+        '''
+        if start == end:
+            return [start]
+
+        queue =[start]
+        visited = {start}
+        parent = {start:None}
+
+        while queue:
+            curr = queue.pop(0)
+            for n in curr.neighbors():
+                if n not in visited and self.is_position_in_grid(n) and self.get(n) is None:
+                    visited.add(n)
+                    parent[n] = curr
+                    if n == end:
+                        path = []
+                        node = end
+                        while node is not None:
+                            if node == start:
+                                break
+                            path.append(node)
+                            node = parent[node]
+                        return path[::-1]
+                    queue.append(n)
+
+        return []
 
 class Wall :
     def __init__(self) :
@@ -155,6 +189,8 @@ class Position :
             return self.x == other.x and self.y == other.y
         else :
             return False
+    def __hash__(self) :
+        return hash((self.x, self.y))
     def up(self) :
         return Position(self.x, self.y-1)
     def down(self) :
@@ -184,6 +220,9 @@ class Position :
         Because of how the robots move, this is the Manhattan distance.
         """
         return (max(self.x, other.x) - min(self.x, other.x)) + (max(self.y, other.y) - min(self.y, other.y))
+    def neighbors(self):
+        return [self.up(), self.down(), self.left(), self.right()]
+
 
 class Target :
     def __init__(self, position) :
