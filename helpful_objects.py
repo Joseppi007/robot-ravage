@@ -410,7 +410,7 @@ class Robot :
         a.append(self.grid.get(self.position.up()))
         a.append(self.grid.get(self.position.right()))
         a.append(self.grid.get(self.position.down()))
-        return
+        return a
 
     def get_path(self, start: Position, end: Position) :
         '''
@@ -423,7 +423,7 @@ class Robot :
         if start == end:
             return [start]
 
-        no_go = {self.target}
+        no_go = set() if self.target is None else {self.target}
         for pos in self.others_positions:
             no_go.add(pos)
 
@@ -451,6 +451,19 @@ class Robot :
                     queue.append(n)
 
         return []
+
+    def goto(self, end: Position) :
+        '''
+        Uses get_path to find out one move into the future and sets the planned
+        movement accordingly. Sure, this is a bit more expensive if nothing
+        else is moving, but things tend to move, so I think we'll be fine.
+        :param end: The destination
+        '''
+        path = self.get_path(self.position, end)
+        if len(path) == 0 :
+            self.planned_movement = Direction.STAY
+        else :
+            self.planned_movement = Direction.to(self.position, path[0])
 
 
 class Message :

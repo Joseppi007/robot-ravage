@@ -398,7 +398,6 @@ class RobotCase4Nonmalicious (Robot) :
                 if issubclass( type(n), RobotCase4Malicious ) :
                     self.send_message(n, (MessageType.SUSPEND, {}))
                     # This simulates malicious bots getting cut out of the network.
-        self.others_positions = []
         self.no_go_locations = []
         self.message_counter = 0
         self.message_counter2 = 0
@@ -412,7 +411,7 @@ class RobotCase4Nonmalicious (Robot) :
                     if self.position == self.assigned:
                         self.start_search = True
                     else:
-                        self.planned_movement = Direction.to(self.position, self.assigned)
+                        self.goto(self.assigned) # self.planned_movement = Direction.to(self.position, self.assigned)
                 else:
                     diff_x, diff_y = self.search_location[2] - self.search_location[0], self.search_location[3] - \
                                      self.search_location[1]
@@ -470,12 +469,13 @@ class RobotCase4Nonmalicious (Robot) :
             self.previous_move = self.planned_movement
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
         else:
-            self.planned_movement = Direction.to(self.position, self.assigned or self.position)
+            self.goto(self.assigned or self.position) # self.planned_movement = Direction.to(self.position, self.assigned or self.position)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
             while (self.short_term_heading() == self.target.position or (
             not self.grid.is_position_in_grid(self.short_term_heading()))) and self.turn_counter < 4:
                 self.planned_movement = self.planned_movement.turn_right()
                 self.turn_counter += 1
+        self.others_position = []
 
     def on_messaged(self, message):
         type, content = message.content
@@ -600,7 +600,6 @@ class RobotCase4Malicious (Robot) :
             return
         if self.others_positions is None:
             return
-        self.others_positions = []
         self.no_go_locations = []
         self.message_counter = 0
         self.message_counter2 = 0
@@ -614,7 +613,7 @@ class RobotCase4Malicious (Robot) :
                     if self.position == self.assigned:
                         self.start_search = True
                     else:
-                        self.planned_movement = Direction.to(self.position, self.assigned)
+                        self.goto(self.assigned) # self.planned_movement = Direction.to(self.position, self.assigned)
                 else:
                     diff_x, diff_y = self.search_location[2] - self.search_location[0], self.search_location[3] - \
                                      self.search_location[1]
@@ -672,12 +671,13 @@ class RobotCase4Malicious (Robot) :
             self.previous_move = self.planned_movement
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
         else:
-            self.planned_movement = Direction.to(self.position, self.assigned or self.target.position)
+            self.goto(self.assigned or self.target.position) # self.planned_movement = Direction.to(self.position, self.assigned or self.target.position)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
             while (self.short_term_heading() == self.target.position or (
             not self.grid.is_position_in_grid(self.short_term_heading()))) and self.turn_counter < 4:
                 self.planned_movement = self.planned_movement.turn_right()
                 self.turn_counter += 1
+        self.others_position = []
 
     def on_messaged(self, message):
         if self.suspended :
