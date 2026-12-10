@@ -27,7 +27,7 @@ class Grid :
                 elif issubclass(type(cell), Robot) :
                     s += str(cell)
                 elif issubclass(type(cell), Target) :
-                    s += "*"
+                    s += "\x1b[33m\x1b[1m*\x1b[0m"
                 else :
                     s += "?"
             s += "┃\n"
@@ -289,20 +289,24 @@ class Robot :
         self.id = id
         self.planned_movement = Direction.STAY
     def __str__(self) :
+        a = "\x1b[1m"
         if self.malicious :
-            return "X"
+            a += "\x1b[31m"
         else :
-            match self.planned_movement :
-                case Direction.UP :
-                    return "↑"
-                case Direction.DOWN :
-                    return "↓"
-                case Direction.LEFT :
-                    return "←"
-                case Direction.RIGHT :
-                    return "→"
-                case _ :
-                    return "O"
+            a += "\x1b[36m"
+        match self.planned_movement :
+            case Direction.UP :
+                a += "↑"
+            case Direction.DOWN :
+                a += "↓"
+            case Direction.LEFT :
+                a += "←"
+            case Direction.RIGHT :
+                a += "→"
+            case _ :
+                a += "O"
+        a += "\x1b[0m"
+        return a
     def send_message(self, reciever, content) :
         self.network.send_message(Message(self, reciever, content))
     def broadcast_message(self, content) :
