@@ -116,70 +116,7 @@ class RobotCase2 (Robot) :
         self.message_counter2 = 0
         self.turn_counter = 0
         if self.target is None:
-            target = self.grid.target.position
-            if self.position.up() == target or self.position.down() == target or self.position.left() == target or self.position.right() == target:
-                self.broadcast_message((MessageType.TARGET, {"Target": Target(target), "Position": self.position}))
-            else:
-                if not self.start_search:
-                    if self.position == self.assigned:
-                        self.start_search = True
-                    else:
-                        self.planned_movement = Direction.to(self.position, self.assigned)
-                else:
-                    diff_x, diff_y = self.search_location[2]-self.search_location[0], self.search_location[3]-self.search_location[1]
-                    row_major = False
-                    if diff_x >= diff_y:
-                        row_major = True
-                    if row_major:
-                        row_change = Direction.DOWN
-                        if self.search_corner == self.Corner.BL or self.search_corner == self.Corner.BR:
-                            row_change == Direction.UP
-                        if self.position.x == self.search_location[0]:
-                            if self.new_row:
-                                self.planned_movement = Direction.RIGHT
-                                self.new_row = False
-                            else:
-                                self.planned_movement = row_change
-                                self.new_row = True
-                        elif self.position.x == self.search_location[2]:
-                            if self.new_row:
-                                self.planned_movement = Direction.LEFT
-                                self.new_row = False
-                            else:
-                                self.planned_movement = row_change
-                                self.new_row = True
-                        else:
-                            self.planned_movement = self.previous_move
-                    else:
-                        col_change = Direction.LEFT
-                        if self.search_corner == self.Corner.TL or self.search_corner == self.Corner.BL:
-                            col_change = Direction.RIGHT
-                        if self.position.y == self.search_location[1]:
-                            if self.new_row:
-                                self.planned_movement = Direction.DOWN
-                                self.new_row = False
-                            else:
-                                self.planned_movement = col_change
-                                self.new_row = True
-                        elif self.position.y == self.search_location[3]:
-                            if self.new_row:
-                                self.planned_movement = Direction.UP
-                                self.new_row = False
-                            else:
-                                self.planned_movement = col_change
-                                self.new_row = True
-                        else:
-                            self.planned_movement = self.previous_move
-
-                # while (not self.grid.is_position_in_grid(self.short_term_heading())) and self.turn_counter < 4 :
-                #     self.planned_movement = self.planned_movement.turn_right()
-                #     self.turn_counter += 1
-                # if self.turn_counter >= 4 :
-                #     self.planned_movement = Direction.STAY
-                if not self.grid.is_position_in_grid(self.position.direction(self.planned_movement)):
-                    self.planned_movement = Direction.STAY
-            self.previous_move = self.planned_movement
-            self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
+            self.grid_search()
         else :
             self.planned_movement = Direction.to(self.position, self.assigned or self.position)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
@@ -237,29 +174,78 @@ class RobotCase2 (Robot) :
         self.broadcast_message((MessageType.MOVE_TO, {"Position":self.short_term_heading(), "Direction":self.planned_movement}))
     def short_term_heading(self) :
         return self.position.direction(self.planned_movement)
+    def grid_search(self):
+        target = self.grid.target.position
+        if self.position.up() == target or self.position.down() == target or self.position.left() == target or self.position.right() == target:
+            self.broadcast_message((MessageType.TARGET, {"Target": Target(target), "Position": self.position}))
+        else:
+            if not self.start_search:
+                if self.position == self.assigned:
+                    self.start_search = True
+                else:
+                    self.planned_movement = Direction.to(self.position, self.assigned)
+            else:
+                diff_x, diff_y = self.search_location[2] - self.search_location[0], self.search_location[3] - \
+                                 self.search_location[1]
+                row_major = False
+                if diff_x >= diff_y:
+                    row_major = True
+                if row_major:
+                    row_change = Direction.DOWN
+                    if self.search_corner == self.Corner.BL or self.search_corner == self.Corner.BR:
+                        row_change == Direction.UP
+                    if self.position.x == self.search_location[0]:
+                        if self.new_row:
+                            self.planned_movement = Direction.RIGHT
+                            self.new_row = False
+                        else:
+                            self.planned_movement = row_change
+                            self.new_row = True
+                    elif self.position.x == self.search_location[2]:
+                        if self.new_row:
+                            self.planned_movement = Direction.LEFT
+                            self.new_row = False
+                        else:
+                            self.planned_movement = row_change
+                            self.new_row = True
+                    else:
+                        self.planned_movement = self.previous_move
+                else:
+                    col_change = Direction.LEFT
+                    if self.search_corner == self.Corner.TL or self.search_corner == self.Corner.BL:
+                        col_change = Direction.RIGHT
+                    if self.position.y == self.search_location[1]:
+                        if self.new_row:
+                            self.planned_movement = Direction.DOWN
+                            self.new_row = False
+                        else:
+                            self.planned_movement = col_change
+                            self.new_row = True
+                    elif self.position.y == self.search_location[3]:
+                        if self.new_row:
+                            self.planned_movement = Direction.UP
+                            self.new_row = False
+                        else:
+                            self.planned_movement = col_change
+                            self.new_row = True
+                    else:
+                        self.planned_movement = self.previous_move
+
+            # while (not self.grid.is_position_in_grid(self.short_term_heading())) and self.turn_counter < 4 :
+            #     self.planned_movement = self.planned_movement.turn_right()
+            #     self.turn_counter += 1
+            # if self.turn_counter >= 4 :
+            #     self.planned_movement = Direction.STAY
+            if not self.grid.is_position_in_grid(self.position.direction(self.planned_movement)):
+                self.planned_movement = Direction.STAY
+        self.previous_move = self.planned_movement
+        self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
 
 
-class RobotCase3 (Robot) :
+class RobotCase3 (RobotCase2) :
     def __init__(self, id: int):
         super().__init__(id)
-        self.target = None
-        self.others_positions = None
-        self.search_location = None  # represents a bounding box of the search area
-        self.assigned = None
-        self.no_go_locations = []
-        self.message_counter = 0
-        self.message_counter2 = 0
-        self.turn_counter = 0
-        self.start_search = False
-        self.search_corner = None
-        self.new_row = True
-        self.previous_move = None
         self.initial = False
-    class Corner(Enum):
-        TL = 0,
-        TR = 1,
-        BL = 2,
-        BR = 3
 
     def on_startup(self):
         self.broadcast_message((MessageType.POSITION, {"Position": self.position, "Id": self.id}))
@@ -273,71 +259,7 @@ class RobotCase3 (Robot) :
         self.message_counter2 = 0
         self.turn_counter = 0
         if self.target is None:
-            target = self.grid.target.position
-            if self.position.up() == target or self.position.down() == target or self.position.left() == target or self.position.right() == target:
-                self.broadcast_message((MessageType.TARGET, {"Target": Target(target), "Position": self.position}))
-            else:
-                if not self.start_search:
-                    if self.position == self.assigned:
-                        self.start_search = True
-                    else:
-                        self.planned_movement = Direction.to(self.position, self.assigned)
-                else:
-                    diff_x, diff_y = self.search_location[2] - self.search_location[0], self.search_location[3] - \
-                                     self.search_location[1]
-                    row_major = False
-                    if diff_x >= diff_y:
-                        row_major = True
-                    if row_major:
-                        row_change = Direction.DOWN
-                        if self.search_corner == self.Corner.BL or self.search_corner == self.Corner.BR:
-                            row_change == Direction.UP
-                        if self.position.x == self.search_location[0]:
-                            if self.new_row:
-                                self.planned_movement = Direction.RIGHT
-                                self.new_row = False
-                            else:
-                                self.planned_movement = row_change
-                                self.new_row = True
-                        elif self.position.x == self.search_location[2]:
-                            if self.new_row:
-                                self.planned_movement = Direction.LEFT
-                                self.new_row = False
-                            else:
-                                self.planned_movement = row_change
-                                self.new_row = True
-                        else:
-                            self.planned_movement = self.previous_move
-                    else:
-                        col_change = Direction.LEFT
-                        if self.search_corner == self.Corner.TL or self.search_corner == self.Corner.BL:
-                            col_change = Direction.RIGHT
-                        if self.position.y == self.search_location[1]:
-                            if self.new_row:
-                                self.planned_movement = Direction.DOWN
-                                self.new_row = False
-                            else:
-                                self.planned_movement = col_change
-                                self.new_row = True
-                        elif self.position.y == self.search_location[3]:
-                            if self.new_row:
-                                self.planned_movement = Direction.UP
-                                self.new_row = False
-                            else:
-                                self.planned_movement = col_change
-                                self.new_row = True
-                        else:
-                            self.planned_movement = self.previous_move
-
-                # while (not self.grid.is_position_in_grid(self.short_term_heading())) and self.turn_counter < 4 :
-                #     self.planned_movement = self.planned_movement.turn_right()
-                #     self.turn_counter += 1
-                # if self.turn_counter >= 4 :
-                #     self.planned_movement = Direction.STAY
-                if not self.grid.is_position_in_grid(self.position.direction(self.planned_movement)):
-                    self.planned_movement = Direction.STAY
-            self.previous_move = self.planned_movement
-            self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
+            self.grid_search()
         else:
             self.planned_movement = Direction.to(self.position, self.assigned or self.position)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
