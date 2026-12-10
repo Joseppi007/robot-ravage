@@ -19,7 +19,6 @@ class RobotCase1 (Robot) :
         path = self.get_path(self.position,self.assigned)
         n = path[0] if len(path) > 0 else self.position
         self.planned_movement = Direction.to(self.position, n)
-
         self.short_term_heading = self.position.direction(self.planned_movement)
         self.broadcast_message(('POSITION', self.position))
 
@@ -113,11 +112,6 @@ class RobotCase2 (Robot) :
 
 
     def after_movement(self) :
-        self.others_positions = []
-        self.no_go_locations = []
-        self.message_counter = 0
-        self.message_counter2 = 0
-        self.turn_counter = 0
         if self.target is None:
             self.grid_search()
         else :
@@ -128,6 +122,11 @@ class RobotCase2 (Robot) :
             while ( self.short_term_heading() == self.target.position or (not self.grid.is_position_in_grid(self.short_term_heading())) ) and self.turn_counter < 4 :
                 self.planned_movement = self.planned_movement.turn_right()
                 self.turn_counter += 1
+        self.others_positions = []
+        self.no_go_locations = []
+        self.message_counter = 0
+        self.message_counter2 = 0
+        self.turn_counter = 0
 
     def on_messaged(self, message) :
         type, content = message.content
@@ -261,11 +260,6 @@ class RobotCase3 (RobotCase2) :
     def after_movement(self):
         if self.others_positions is None:
             return
-        self.others_positions = []
-        self.no_go_locations = []
-        self.message_counter = 0
-        self.message_counter2 = 0
-        self.turn_counter = 0
         if self.target is None:
             self.grid_search()
         else:
@@ -278,6 +272,11 @@ class RobotCase3 (RobotCase2) :
                 self.planned_movement = self.planned_movement.turn_right()
                 self.turn_counter += 1
 
+        self.others_positions = []
+        self.no_go_locations = []
+        self.message_counter = 0
+        self.message_counter2 = 0
+        self.turn_counter = 0
     def on_messaged(self, message):
         type, content = message.content
         match type:
