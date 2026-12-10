@@ -477,7 +477,7 @@ def main() :
                     if other_bot == bots :
                         continue
                     bot.others_positions.append((other_bot.id,other_bot.position))
-            # print(grid)
+            print(grid.target.position)
             grid.loop_until_done(debug = True, sleep = 1)
         case 2 :
             bots = [RobotCase2(i) for i in range(bot_count)]

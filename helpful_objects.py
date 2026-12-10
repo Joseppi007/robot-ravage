@@ -336,88 +336,57 @@ class Robot :
         assignments = {}
         assigned_pos = None
 
-        target_north_queue = []
-        target_south_queue = []
-        target_east_queue = []
-        target_west_queue = []
+        target_dists = []
 
         for b in robots:
             assignments[b[0]] = None
-            target_north_queue.append((b[0], target.position.up().distance(b[1])))
-            target_south_queue.append((b[0], target.position.down().distance(b[1])))
-            target_west_queue.append((b[0], target.position.left().distance(b[1])))
-            target_east_queue.append((b[0], target.position.right().distance(b[1])))
+            target_dists.append((b[0], target.position.up().distance(b[1]), 0))
+            target_dists.append((b[0], target.position.right().distance(b[1]), 1))
+            target_dists.append((b[0], target.position.down().distance(b[1]), 2))
+            target_dists.append((b[0], target.position.left().distance(b[1]), 3))
+
 
         # sort lists by closest distance
-        target_north_queue = sorted(target_north_queue, key=lambda x: x[1])
-        target_south_queue = sorted(target_south_queue, key=lambda x: x[1])
-        target_west_queue = sorted(target_west_queue, key=lambda x: x[1])
-        target_east_queue = sorted(target_east_queue, key=lambda x: x[1])
+        target_dists = sorted(target_dists, key=lambda x: (x[1],x[0]))
 
-        assigned = [False, False, False, False]  # north, south, west, east
+        assigned = [False, False, False, False]  # north, east, south, west
+        if not self.grid.is_position_in_grid(target.position.up()):
+            assigned[0] = True
+        if not self.grid.is_position_in_grid(target.position.right()):
+            assigned[1] = True
+        if not self.grid.is_position_in_grid(target.position.down()):
+            assigned[2] = True
+        if not self.grid.is_position_in_grid(target.position.right()):
+            assigned[3] = True
 
-        while not assigned[0] or not assigned[1] or not assigned[2] or not assigned[3]:
-            queues = []
-            if not assigned[0]:
-                if target.position.up().y == 0:
+        while not (assigned[0] and assigned[1] and assigned[2] and assigned[3]):
+            bot = target_dists[0]
+            if not assignments.get(bot[0]) is None or assigned[bot[2]]:
+                target_dists.pop(0)
+                continue
+            match bot[2]:
+                case 0:
+                    assignments[bot[0]] = target.position.up()
+                    if bot[0] == self_id:
+                        assigned_pos = target.position.up()
                     assigned[0] = True
-                    continue
-                queues.append(target_north_queue)
-            if not assigned[1]:
-                if not assigned[0]:
-                    if target.position.down().y == self.grid.bredth - 1:
-                        assigned[1] = True
-                        continue
-                queues.append(target_south_queue)
-            if not assigned[2]:
-                if target.position.left().x == 0:
+                case 1:
+                    assigned[1] = True
+                    assignments[bot[0]] = target.position.right()
+                    if bot[0] == self_id:
+                        assigned_pos = target.position.right()
+                case 2:
                     assigned[2] = True
-                    continue
-                queues.append(target_west_queue)
-            if not assigned[3]:
-                if target.position.right().x == self.grid.length - 1:
+                    assignments[bot[0]] = target.position.down()
+                    if bot[0] == self_id:
+                        assigned_pos = target.position.down()
+                case 3:
                     assigned[3] = True
-                    continue
-                queues.append(target_east_queue)
+                    assignments[bot[0]] = target.position.left()
+                    if bot[0] == self_id:
+                        assigned_pos = target.position.left()
 
-            closest = min(queues, key=lambda x: x[0][1])
-
-            if closest == target_north_queue:
-                assigned[0] = True
-                for bot in target_north_queue:
-                    if assignments[bot[0]] is None:
-                        assignments[bot[0]] = target.position.up()
-                        if bot[0] == self_id:
-                            assigned_pos = target.position.up()
-                        break
-
-            elif closest == target_south_queue:
-                assigned[1] = True
-                for bot in target_south_queue:
-                    if assignments[bot[0]] is None:
-                        assignments[bot[0]] = target.position.down()
-                        if bot[0] == self_id:
-                            assigned_pos = target.position.down()
-                        break
-
-            elif closest == target_west_queue:
-                assigned[2] = True
-                for bot in target_west_queue:
-                    if assignments[bot[0]] is None:
-                        assignments[bot[0]] = target.position.left()
-                        if bot[0] == self_id:
-                            assigned_pos = target.position.left()
-                        break
-
-            else:
-                assigned[3] = True
-                for bot in target_east_queue:
-                    if assignments[bot[0]] is None:
-                        assignments[bot[0]] = target.position.right()
-                        if bot[0] == self_id:
-                            assigned_pos = target.position.right()
-                        break
-
+        print(assignments)
         return assigned_pos
 
 class Message :
