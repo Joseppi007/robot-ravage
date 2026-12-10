@@ -6,7 +6,7 @@ class RobotCase1 (Robot) :
     def __init__(self, id:int) :
         super().__init__(id)
         self.target = None
-        self.others_positions = []
+
         self.assigned = None
         self.message_counter = 0
         self.turn_counter = 0
@@ -16,7 +16,7 @@ class RobotCase1 (Robot) :
         self.assigned = self.get_target_pos(botsPos) # self.target.position
 
     def after_movement(self) :
-        path = self.grid.get_path(self.position,self.assigned)
+        path = self.get_path(self.position,self.assigned)
         n = path[0] if len(path) > 0 else self.position
         self.planned_movement = Direction.to(self.position, n)
 
@@ -121,7 +121,7 @@ class RobotCase2 (Robot) :
         if self.target is None:
             self.grid_search()
         else :
-            path = self.grid.get_path(self.position, self.assigned)
+            path = self.get_path(self.position, self.assigned)
             n = path[0] if len(path) > 0 else self.position
             self.planned_movement = Direction.to(self.position, n)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
@@ -269,7 +269,7 @@ class RobotCase3 (RobotCase2) :
         if self.target is None:
             self.grid_search()
         else:
-            path = self.grid.get_path(self.position, self.assigned)
+            path = self.get_path(self.position, self.assigned)
             n = path[0] if len(path) > 0 else self.position
             self.planned_movement = Direction.to(self.position, n)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
