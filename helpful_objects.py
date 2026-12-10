@@ -391,7 +391,7 @@ class Robot :
                     if bot[0] == self_id:
                         assigned_pos = target.position.left()
 
-        print(assignments)
+        # print(assignments)
         return assigned_pos
 
     def neighbors (self) :

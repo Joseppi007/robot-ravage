@@ -384,10 +384,11 @@ class RobotCase4Nonmalicious (Robot) :
     def after_movement(self):
         if self.others_positions is None:
             return
-        for n in self.neighbors() :
-            if issubclass( type(n), RobotCase4Malicious ) :
-                self.send_message(n, (MessageType.SUSPEND, {}))
-                # This simulates malicious bots getting cut out of the network.
+        if self.target is not None :
+            for n in self.neighbors() :
+                if issubclass( type(n), RobotCase4Malicious ) :
+                    self.send_message(n, (MessageType.SUSPEND, {}))
+                    # This simulates malicious bots getting cut out of the network.
         self.others_positions = []
         self.no_go_locations = []
         self.message_counter = 0
@@ -662,7 +663,7 @@ class RobotCase4Malicious (Robot) :
             self.previous_move = self.planned_movement
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
         else:
-            self.planned_movement = Direction.to(self.position, self.assigned or self.position)
+            self.planned_movement = Direction.to(self.position, self.assigned or self.target.position)
             self.broadcast_message((MessageType.POSITION, {"Position": self.position}))
             while (self.short_term_heading() == self.target.position or (
             not self.grid.is_position_in_grid(self.short_term_heading()))) and self.turn_counter < 4:
