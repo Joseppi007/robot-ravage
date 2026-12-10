@@ -346,12 +346,16 @@ class Robot :
         pass
 
     def get_target_pos(self, robots: list[tuple[int, Position]]) -> Position:
-        # Get positions of robots relative to the different sides of the target
-        assignments = {}
-        target = self.target
-        assigned_pos = None
+        '''
+        Gets the assigned side of target for a robot
+        :param robots: List of all robots by (id, position)
+        :return: Position of assignment, if no assignment None
+        '''
+        assignments = {} #assignment of robots
+        target = self.target # target position
+        assigned_pos = None # calling robots assignment
 
-        target_dists = []
+        target_dists = [] # list of robot distances to each side
 
         for b in robots:
             assignments[b[0]] = None
@@ -365,6 +369,8 @@ class Robot :
         target_dists = sorted(target_dists, key=lambda x: (x[1],x[0]))
 
         assigned = [False, False, False, False]  # north, east, south, west
+
+        #check if side of target in grid bounds
         if not self.grid.is_position_in_grid(target.position.up()):
             assigned[0] = True
         if not self.grid.is_position_in_grid(target.position.right()):
@@ -374,6 +380,7 @@ class Robot :
         if not self.grid.is_position_in_grid(target.position.left()):
             assigned[3] = True
 
+        # assign sides by closest distance to robot, continue until all sides assigned
         while not (assigned[0] and assigned[1] and assigned[2] and assigned[3]):
             bot = target_dists[0]
             if not assignments.get(bot[0]) is None or assigned[bot[2]]:
@@ -401,10 +408,37 @@ class Robot :
                     if bot[0] == self.id:
                         assigned_pos = target.position.left()
 
-        # print(assignments)
         return assigned_pos
 
+    def kmeans_allocation(self, robots: list[tuple[int, Position]]) -> list[Position]:
+        '''
+        Perform k-means cluster for grid search. Requires robots to know positions of other robots
+        :param robots: List of all robots by (id, position)
+        :return: [min x, min y, max x, max y] of search area
+        '''
+        assigned_cells = []
+        for row in range(self.grid.bredth):
+            for col in range(self.grid.length):
+                distances = []
+                for bot_id, pos in robots:
+                    dist = pos.distance(Position(col, row))
+                    distances.append((bot_id, dist))
+                distances.sort(key=lambda x: x[1])
+                if distances[0][0] == self.id:
+                    assigned_cells.append(Position(col, row))
+        if len(assigned_cells) == 0:  # When there are no assigned cells, just use the current position as the bounding box.
+            p = [x for x in filter(lambda r: r[0] == self.id, robots)][0][1]
+            return (p.x, p.y, p.x, p.y)
+        # min row, min col, max row, max col
+        bound_box = (min(assigned_cells, key=lambda x: x.x).x, min(assigned_cells, key=lambda x: x.y).y,
+                     max(assigned_cells, key=lambda x: x.x).x, max(assigned_cells, key=lambda x: x.y).y)
+        return bound_box
+
     def neighbors (self) :
+        '''
+        Get neighbors of each position next to robot
+        :return: List of neighbors
+        '''
         a = []
         a.append(self.grid.get(self.position.left()))
         a.append(self.grid.get(self.position.up()))
@@ -421,11 +455,12 @@ class Robot :
         :return: List of nodes
         '''
         if start == end:
-            return [start]
+            return []
 
         no_go = {self.target}
+        print(f"Kmeans:{self.others_positions}")
         for pos in self.others_positions:
-            no_go.add(pos)
+            no_go.add(pos[1])
 
         queue =[start]
         visited = {start}
