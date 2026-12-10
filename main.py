@@ -9,17 +9,24 @@ class RobotCase1 (Robot) :
         self.others_positions = []
         self.assigned = None
         self.message_counter = 0
-        self.short_term_heading = None
         self.turn_counter = 0
         self.no_go_locations = []
     def on_startup(self) :
         botsPos = self.others_positions + [(self.id,self.position)]
-        self.assigned = self.get_target_pos(self.target, self.id, botsPos) # self.target.position
+        self.assigned = self.get_target_pos(botsPos) # self.target.position
 
     def after_movement(self) :
-        self.planned_movement = Direction.to(self.position, self.assigned or self.position)
+        options = Direction.to_options(self.position, self.assigned or self.position)
+        print(options)
+        for i in range(len(options)):
+            print(f"ID: {self.id}, Position: {self.position}, Option: {options[i]}, Assigned: {self.assigned}")
+            obj = self.grid.get(self.position.direction(options[i]))
+            if obj is None:
+                self.planned_movement = options[i]
+                break
         self.short_term_heading = self.position.direction(self.planned_movement)
         self.broadcast_message(('POSITION', self.position))
+
         self.message_counter = 0
         self.turn_counter = 0
         self.others_positions = []
@@ -58,7 +65,7 @@ class RobotCase1 (Robot) :
             self.short_term_heading = self.position
             self.planned_movement = Direction.STAY
         self.broadcast_message(('MOVEMENT', self.short_term_heading, self.planned_movement))
-        
+
 
 
 class RobotCase2 (Robot) :
@@ -160,7 +167,7 @@ class RobotCase2 (Robot) :
         if self.message_counter2 == len(self.grid.robots) - 1 :
             botsPos = self.others_positions + [(self.id,self.position)]
             botsPos = sorted(botsPos, key = lambda b : b[0])
-            self.assigned = self.get_target_pos(self.target, self.id, botsPos)
+            self.assigned = self.get_target_pos(botsPos)
             self.message_counter2 = 0
                 
     def spin_around_to_not_collide(self) :
@@ -336,7 +343,7 @@ class RobotCase3 (RobotCase2) :
         if self.message_counter2 == len(self.grid.robots) - 1:
             botsPos = self.others_positions + [(self.id, self.position)]
             botsPos = sorted(botsPos, key=lambda b: b[0])
-            self.assigned = self.get_target_pos(self.target, self.id, botsPos)
+            self.assigned = self.get_target_pos(botsPos)
             self.message_counter2 = 0
 
     def spin_around_to_not_collide(self):
@@ -536,7 +543,7 @@ class RobotCase4Nonmalicious (Robot) :
         if self.message_counter2 == len(self.grid.robots) - 1:
             botsPos = self.others_positions + [(self.id, self.position)]
             botsPos = sorted(botsPos, key=lambda b: b[0])
-            self.assigned = self.get_target_pos(self.target, self.id, botsPos)
+            self.assigned = self.get_target_pos(botsPos)
             self.message_counter2 = 0
 
     def spin_around_to_not_collide(self):
@@ -745,7 +752,7 @@ class RobotCase4Malicious (Robot) :
         if self.message_counter2 == len(self.grid.robots) - 1:
             botsPos = self.others_positions + [(self.id, self.position)]
             botsPos = sorted(botsPos, key=lambda b: b[0])
-            self.assigned = self.get_target_pos(self.target, self.id, botsPos)
+            self.assigned = self.get_target_pos(botsPos)
             self.message_counter2 = 0
 
     def spin_around_to_not_collide(self):

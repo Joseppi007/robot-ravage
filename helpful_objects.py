@@ -289,6 +289,7 @@ class Robot :
         self.position = None
         self.id = id
         self.planned_movement = Direction.STAY
+        self.target = None
     def __str__(self) :
         a = "\x1b[1m"
         if self.malicious :
@@ -336,9 +337,10 @@ class Robot :
         """
         pass
 
-    def get_target_pos(self, target: Target, self_id: int, robots: list[tuple[int, Position]]) -> Position:
+    def get_target_pos(self, robots: list[tuple[int, Position]]) -> Position:
         # Get positions of robots relative to the different sides of the target
         assignments = {}
+        target = self.target
         assigned_pos = None
 
         target_dists = []
@@ -361,7 +363,7 @@ class Robot :
             assigned[1] = True
         if not self.grid.is_position_in_grid(target.position.down()):
             assigned[2] = True
-        if not self.grid.is_position_in_grid(target.position.right()):
+        if not self.grid.is_position_in_grid(target.position.left()):
             assigned[3] = True
 
         while not (assigned[0] and assigned[1] and assigned[2] and assigned[3]):
@@ -372,23 +374,23 @@ class Robot :
             match bot[2]:
                 case 0:
                     assignments[bot[0]] = target.position.up()
-                    if bot[0] == self_id:
+                    if bot[0] == self.id:
                         assigned_pos = target.position.up()
                     assigned[0] = True
                 case 1:
                     assigned[1] = True
                     assignments[bot[0]] = target.position.right()
-                    if bot[0] == self_id:
+                    if bot[0] == self.id:
                         assigned_pos = target.position.right()
                 case 2:
                     assigned[2] = True
                     assignments[bot[0]] = target.position.down()
-                    if bot[0] == self_id:
+                    if bot[0] == self.id:
                         assigned_pos = target.position.down()
                 case 3:
                     assigned[3] = True
                     assignments[bot[0]] = target.position.left()
-                    if bot[0] == self_id:
+                    if bot[0] == self.id:
                         assigned_pos = target.position.left()
 
         # print(assignments)
